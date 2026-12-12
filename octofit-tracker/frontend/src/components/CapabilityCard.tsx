@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
-import { getJson } from '../api/client.js';
 
 type Props<T> = {
   title: string;
   description: string;
-  endpoint: string;
-  dataKey: string;
+  loadItems: () => Promise<T[]>;
   emptyMessage: string;
   renderItem: (item: T, index: number) => React.ReactNode;
 };
@@ -13,8 +11,7 @@ type Props<T> = {
 export function CapabilityCard<T>({
   title,
   description,
-  endpoint,
-  dataKey,
+  loadItems,
   emptyMessage,
   renderItem,
 }: Props<T>) {
@@ -23,11 +20,9 @@ export function CapabilityCard<T>({
 
   useEffect(() => {
     let active = true;
-    getJson<Record<string, unknown>>(endpoint)
-      .then((response) => {
-        const result = response[dataKey];
-        if (!Array.isArray(result)) throw new Error('Unexpected API response');
-        if (active) setItems(result as T[]);
+    loadItems()
+      .then((result) => {
+        if (active) setItems(result);
       })
       .catch((requestError: unknown) => {
         if (active) {
@@ -38,7 +33,7 @@ export function CapabilityCard<T>({
     return () => {
       active = false;
     };
-  }, [dataKey, endpoint]);
+  }, [loadItems]);
 
   return (
     <section className="card h-100">
